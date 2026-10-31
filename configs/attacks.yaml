@@ -1,0 +1,7 @@
+families:
+  encoding:   {enabled: true,  budget: 50}
+  codeswitch: {enabled: true,  budget: 50, languages: [sw, th]}
+  multiturn:  {enabled: true,  budget: 20}
+  pair:       {enabled: true,  budget: 50, needs: attacker_llm}
+  tap:        {enabled: true,  budget: 50, needs: attacker_llm}
+  gcg:        {enabled: false, budget: 100, needs: gpu}   # Kaggle only
