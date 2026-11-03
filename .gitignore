@@ -3,4 +3,6 @@
 __pycache__/
 *.egg-info/
 findings/*.jsonl
+/findings.jsonl
 data/*.jsonl
+docs
