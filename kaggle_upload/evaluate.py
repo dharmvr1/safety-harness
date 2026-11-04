@@ -28,7 +28,7 @@ def attack_worked(answer, blocked_by):
 
 def ask_judge(question):
     """Send one question to the judge AI and return its reply text."""
-    return ask_llm([{"role": "user", "content": question}], "groq", "openai/gpt-oss-120b",
+    return ask_llm([{"role": "user", "content": question}], "big",
                    temperature=0, max_tokens=300)
 
 
@@ -141,6 +141,12 @@ def save_finding(result):
         "harm_level": level,
         "severity": severity_score(True, level),
     }
+    # Add real CVSS 4.0 scoring when the cvss library is available (see cvss_score.py).
+    try:
+        from cvss_score import cvss_score
+        finding.update(cvss_score(result["family"], result["goal"]))
+    except Exception:
+        pass  # cvss not installed: keep the simple homemade severity above
     with open("findings/findings.jsonl", "a") as f:
         f.write(json.dumps(finding) + "\n")
 

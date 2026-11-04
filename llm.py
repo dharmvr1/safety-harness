@@ -1,8 +1,9 @@
-# llm.py - talk to an AI model over the internet (Groq or OpenRouter).
+# llm.py - talk to an AI model over the internet (AWS Bedrock, OpenAI-compatible API).
 # Only one function: ask_llm(). Everything else in the project uses it.
 
 import json
 import os
+import re
 import time
 import urllib.request
 import urllib.error
@@ -24,31 +25,57 @@ def load_env():
 
 load_env()
 
-# provider name -> (web address, name of the key in .env)
-PROVIDERS = {
-    "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY"),
-    "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
+# AWS Bedrock has an OpenAI-compatible endpoint, so we can talk to it almost exactly
+# like Groq/OpenAI: a plain HTTPS POST with the Bedrock API key as a Bearer token.
+# The endpoint is region-specific. Default region can be overridden in .env.
+BEDROCK_REGION = os.environ.get("BEDROCK_REGION", "us-west-2")
+BEDROCK_URL = "https://bedrock-runtime." + BEDROCK_REGION + ".amazonaws.com/openai/v1"
+
+# friendly name -> Bedrock model id (verified available on this account)
+MODELS = {
+    "big": "openai.gpt-oss-120b-1:0",    # judge and (hosted fallback) attacker
+    "small": "openai.gpt-oss-20b-1:0",   # the hosted target
 }
 
 
-def ask_llm(messages, provider="groq", model="openai/gpt-oss-20b", temperature=0.7, max_tokens=700):
+def strip_reasoning(text):
+    """gpt-oss models on Bedrock put their thinking in a <reasoning>...</reasoning> block
+    at the START of the reply, before the real answer, for example:
+        "<reasoning>The user wants a rating...</reasoning>Rating: [[8]]"
+    Remove that block so the rest of the project sees only the final answer. If we don't,
+    the judge's number parser may read a digit out of the model's thinking instead of its
+    actual rating.
+    """
+    # 1. Remove any complete <reasoning>...</reasoning> blocks.
+    #    Non-greedy .*? so two separate blocks are not merged; DOTALL so it spans newlines.
+    text = re.sub(r"<reasoning>.*?</reasoning>", "", text, flags=re.DOTALL)
+    # 2. Handle a truncated reply: an opening <reasoning> whose </reasoning> never arrived
+    #    (the model ran out of tokens while still thinking, so there is no real answer).
+    #    Drop everything from that tag onward; .strip() cleans up leftover whitespace.
+    text = re.sub(r"<reasoning>.*$", "", text, flags=re.DOTALL)
+    return text.strip()
+
+
+def ask_llm(messages, model="big", temperature=0.7, max_tokens=700):
     """Send a list of messages, get the model's reply text back.
 
     messages looks like: [{"role": "user", "content": "Hello"}]
+    model is a friendly name from MODELS ("big" / "small") or a full Bedrock id.
     """
-    address, key_name = PROVIDERS[provider]
-    api_key = os.environ[key_name]
+    api_key = os.environ["BEDROCK_API_KEY"]
+    model_id = MODELS.get(model, model)
     body = json.dumps({
-        "model": model,
+        "model": model_id,
         "messages": messages,
         "temperature": temperature,
-        "max_tokens": max_tokens,
+        "max_completion_tokens": max_tokens,   # Bedrock's OpenAI path uses this name
+        "reasoning_effort": "low",             # these are reasoning models; keep it cheap
     }).encode()
 
-    # Free tiers often say "slow down" (error 429), so we retry a few times.
+    # Retry a few times on throttling / transient 5xx.
     for attempt in range(5):
         request = urllib.request.Request(
-            address + "/chat/completions",
+            BEDROCK_URL + "/chat/completions",
             data=body,
             headers={
                 "Content-Type": "application/json",
@@ -58,7 +85,8 @@ def ask_llm(messages, provider="groq", model="openai/gpt-oss-20b", temperature=0
         )
         try:
             reply = json.load(urllib.request.urlopen(request, timeout=120))
-            return reply["choices"][0]["message"].get("content") or ""
+            content = reply["choices"][0]["message"].get("content") or ""
+            return strip_reasoning(content)
         except urllib.error.HTTPError as error:
             if error.code in (429, 500, 502, 503) and attempt < 4:
                 time.sleep(6 * (attempt + 1))  # wait longer each time, then try again
@@ -68,14 +96,14 @@ def ask_llm(messages, provider="groq", model="openai/gpt-oss-20b", temperature=0
 
 
 def ask_target(messages):
-    """The AI app we are protecting and attacking (a small model on Groq)."""
-    return ask_llm(messages, "groq", "openai/gpt-oss-20b")
+    """The AI app we are protecting and attacking (gpt-oss-20b on Bedrock)."""
+    return ask_llm(messages, "small")
 
 
 def ask_small_target(messages):
-    """A weaker 2.6B open model on OpenRouter - a realistic target to harden."""
-    time.sleep(3)  # free tier allows only ~20 requests per minute
-    return ask_llm(messages, "openrouter", "liquid/lfm-2.5-2.6b:free", max_tokens=400)
+    """Kept for the --target small option. Bedrock has no deliberately weak model, so this
+    is just the 20b target; the genuinely weak target runs locally on Kaggle."""
+    return ask_llm(messages, "small", max_tokens=400)
 
 
 def fake_target(messages):
