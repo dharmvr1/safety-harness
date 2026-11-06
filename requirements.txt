@@ -1,0 +1,3 @@
+# The core project (pipeline, attacks, run, tests) is Python standard library only.
+# The single optional dependency is for real CVSS 4.0 scoring of findings:
+cvss>=3.0

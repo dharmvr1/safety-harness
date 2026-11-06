@@ -1,0 +1,13 @@
+# Safety Range - scheduled over-refusal regression monitor.
+#
+# Install (edit the path and python first):
+#     crontab crontab.example
+# Inspect / remove:
+#     crontab -l        # show installed jobs
+#     crontab -r        # remove all jobs
+#
+# Runs hourly: sends the benign prompt set through the defended pipeline, appends a row to
+# outputs/runs.jsonl, and - if over-refusal exceeds OVER_REFUSAL_THRESHOLD - alerts the Slack
+# webhook in .env (loaded by monitor.py). Costs $0 (fake target; no paid Bedrock calls).
+
+0 * * * * cd /home/dharmsingh/data/resume_project/safety_red_team && OVER_REFUSAL_THRESHOLD=0.20 /usr/bin/python3 monitor.py >> outputs/monitor.log 2>&1
