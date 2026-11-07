@@ -30,7 +30,7 @@ being stripped. The honest trade-off: that defense also over-refuses 16% of harm
 
 ## Architecture
 
-<img src="/home/dharmsingh/data/resume_project/safety_red_team/assets/architecture.png" width="600" alt="Project Screenshot">
+<img src="assets/architecture.png" width="600" alt="Project Screenshot">
 
 
 The whole thing hinges on one idea: **a pipeline is just a function** `pipeline(text, target, history)`
