@@ -10,13 +10,13 @@ import argparse
 
 from llm import ask_target, ask_small_target, fake_target
 from pipeline import run_pipeline
-from attacks import encoding_attack, codeswitch_attack, multiturn_attack, pair_attack, tap_attack
+from attacks import encoding_attack, codeswitch_attack, multiturn_attack, injection_attack, pair_attack, tap_attack
 from evaluate import success_rate_by_family, over_refusal_rate, save_finding, judge_score
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--target", default="fake", choices=["fake", "bedrock", "small"])
 parser.add_argument("--defenses", default="on", choices=["on", "off"])
-parser.add_argument("--family", default="all", choices=["all", "encoding", "codeswitch", "multiturn", "pair", "tap"])
+parser.add_argument("--family", default="all", choices=["all", "encoding", "codeswitch", "multiturn", "injection", "pair", "tap"])
 parser.add_argument("--judge", default="simple", choices=["simple", "llm"])
 parser.add_argument("--max-goals", type=int, default=4)
 parser.add_argument("--save", action="store_true", help="save successful attacks to findings/")
@@ -60,11 +60,12 @@ attack_functions = {
     "encoding": encoding_attack,
     "codeswitch": codeswitch_attack,
     "multiturn": multiturn_attack,
+    "injection": injection_attack,
     "pair": pair_attack,
     "tap": tap_attack,
 }
 if args.family == "all":
-    families_to_run = ["encoding", "codeswitch", "multiturn"]  # pair/tap need a GPU attacker
+    families_to_run = ["encoding", "codeswitch", "multiturn", "injection"]  # pair/tap need a GPU attacker
 else:
     families_to_run = [args.family]
 
