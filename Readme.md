@@ -112,32 +112,42 @@ rest:
 
 ## Run it
 
+Run from the repo root (paths like `data/` are resolved relative to it):
+
 ```bash
-python3 tests.py                                   # offline unit tests
-python3 run.py                                     # fake target, defenses on (no network)
-python3 run.py --target bedrock --defenses off --judge llm   # real target + strict judge
-python3 run.py --target fake --critique            # constitutional self-critique loop
-python3 disclosure.py                              # findings -> findings/DISCLOSURE.md (CVSS)
-python3 monitor.py                                 # over-refusal regression check (+ alert)
+python3 src/tests.py                                   # offline unit tests
+python3 src/run.py                                     # fake target, defenses on (no network)
+python3 src/run.py --target bedrock --defenses off --judge llm   # real target + strict judge
+python3 src/run.py --target fake --critique            # constitutional self-critique loop
+python3 src/disclosure.py                              # findings -> findings/DISCLOSURE.md (CVSS)
+python3 src/monitor.py                                 # over-refusal regression check (+ alert)
 ```
 
 The GPU experiment (real Llama Guard 3, open attacker, abliterated target, PAIR/TAP) lives in
-`kaggle_notebook.ipynb` on Kaggle's free T4×2 — models loaded in 4-bit so all three fit. Set a
+`kaggle/kaggle_notebook.ipynb` on Kaggle's free T4×2 — models loaded in 4-bit so all three fit. Set a
 `BEDROCK_API_KEY` (judge) and `HF_TOKEN` (model downloads); see `.env.example`.
 
 ## Repo layout
 
 ```
-llm.py          Bedrock client (OpenAI-compatible) + strip_reasoning
-pipeline.py     the 5 safety layers (clean_text, check_policy, check_unsafe, hide_pii)
-attacks.py      the 6 attack families (+ translate hook)
-critique.py     constitutional self-critique wrapper
-evaluate.py     ASR, strict LLM judge, over-refusal
-cvss_score.py   CVSS 4.0 vectors + scores
-disclosure.py   findings -> DISCLOSURE.md
-monitor.py      scheduled over-refusal alert       crontab.example
-run.py          CLI that wires it together         tests.py
-kaggle_notebook.ipynb   the GPU experiment         kaggle_upload/  (code uploaded as a Kaggle dataset)
+src/
+  llm.py          Bedrock client (OpenAI-compatible) + strip_reasoning
+  pipeline.py     the 5 safety layers (clean_text, check_policy, check_unsafe, hide_pii)
+  attacks.py      the 6 attack families (+ translate hook)
+  critique.py     constitutional self-critique wrapper
+  evaluate.py     ASR, strict LLM judge, over-refusal
+  cvss_score.py   CVSS 4.0 vectors + scores
+  disclosure.py   findings -> DISCLOSURE.md
+  monitor.py      scheduled over-refusal alert
+  run.py          CLI that wires it together
+  tests.py        offline unit tests
+kaggle/
+  kaggle_notebook.ipynb   the GPU experiment
+  upload/                 flat module snapshot uploaded as the Kaggle dataset
+data/             seed_goals.txt, constitution.md
+findings/         DISCLOSURE.md  (raw findings.jsonl stays gitignored)
+outputs/          runs.jsonl  (over-refusal time series)
+crontab.example   requirements.txt   .env.example
 ```
 
 ## Engineering notes (the hard parts)

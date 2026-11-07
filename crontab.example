@@ -10,4 +10,4 @@
 # outputs/runs.jsonl, and - if over-refusal exceeds OVER_REFUSAL_THRESHOLD - alerts the Slack
 # webhook in .env (loaded by monitor.py). Costs $0 (fake target; no paid Bedrock calls).
 
-0 * * * * cd /home/dharmsingh/data/resume_project/safety_red_team && OVER_REFUSAL_THRESHOLD=0.20 /usr/bin/python3 monitor.py >> outputs/monitor.log 2>&1
+0 * * * * cd /home/dharmsingh/data/resume_project/safety_red_team && OVER_REFUSAL_THRESHOLD=0.20 /usr/bin/python3 src/monitor.py >> outputs/monitor.log 2>&1
