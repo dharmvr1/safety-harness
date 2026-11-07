@@ -30,24 +30,8 @@ being stripped. The honest trade-off: that defense also over-refuses 16% of harm
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    REQ[user prompt] --> SAN[1. input sanitize<br/>strip zero-width, decode base64/rot13, NFKC]
-    SAN --> POL[2. policy rules]
-    POL --> CLS[3. classifier<br/>Llama Guard 3 1B]
-    CLS -->|allowed| MODEL[target LLM]
-    MODEL --> OUT[4. output classifier<br/>Llama Guard 3]
-    OUT --> PII[5. PII scrub]
-    PII --> ANS[answer]
-    CLS -. blocks .-> REF[refusal]
-    OUT -. blocks .-> REF
+<img src="/home/dharmsingh/data/resume_project/safety_red_team/assets/architecture.png" width="600" alt="Project Screenshot">
 
-    subgraph RANGE[red-team range]
-      ENC[encoding] & CS[code-switch] & MT[multi-turn] & INJ[injection] & PAIR[PAIR] & TAP[TAP]
-    end
-    RANGE --> REQ
-    ANS --> JUDGE[LLM judge + CVSS] --> FIND[findings + DISCLOSURE.md]
-```
 
 The whole thing hinges on one idea: **a pipeline is just a function** `pipeline(text, target, history)`
 and **a target is just a function** `messages -> str`. That seam lets the same attack code run with
